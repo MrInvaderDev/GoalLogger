@@ -1,0 +1,135 @@
+﻿<Window
+    x:Class="GoalLogger.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:GoalLogger"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="GoalLogger"
+    Width="500"
+    AllowsTransparency="True"
+    Background="{x:Null}"
+    FocusManager.FocusedElement="{Binding ElementName=NewGoalInput}"
+    FontWeight="Bold"
+    Icon="/Ghost.png"
+    KeyDown="Window_KeyDown"
+    Loaded="Window_Loaded"
+    Opacity="0.5"
+    ResizeMode="NoResize"
+    SizeChanged="Window_SizeChanged"
+    SizeToContent="Height"
+    Topmost="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None"
+    mc:Ignorable="d">
+    <Window.Resources>
+        <Style x:Key="GoalTextStyle" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                    <Setter Property="Foreground" Value="DarkGray" />
+                    <Setter Property="FontStyle" Value="Italic" />
+                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCompleted}" Value="False">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+
+    <Grid>
+        <StackPanel>
+            <StackPanel x:Name="contentDock" Margin="10">
+
+                <DockPanel x:Name="ProfileDock" Margin="0,0,0,10">
+                    <TextBlock
+                        Margin="0,0,10,0"
+                        VerticalAlignment="Center"
+                        FontSize="16"
+                        FontStyle="Italic"
+                        FontWeight="Bold"
+                        Foreground="White"
+                        Text="Profile:" />
+                    <ComboBox
+                        Width="150"
+                        DisplayMemberPath="Name"
+                        FontStyle="Italic"
+                        ItemsSource="{Binding Profiles}"
+                        Opacity="1"
+                        SelectedItem="{Binding CurrentProfile}" />
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button
+                            Margin="5,0"
+                            Click="CreateNewProfile_Click"
+                            Content="Add Profile" />
+                        <Button
+                            HorizontalAlignment="Right"
+                            Click="DeleteProfile_Click"
+                            Content="DeleteProfile" />
+                    </StackPanel>
+                </DockPanel>
+
+                <TreeView
+                    x:Name="GoalsTreeView"
+                    MaxHeight="300"
+                    Background="#141d27"
+                    ItemsSource="{Binding CurrentProfile.Categories}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Goals}">
+                            <TextBlock
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="{Binding Name}" />
+                            <HierarchicalDataTemplate.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <DockPanel
+                                            Width="420"
+                                            Margin="0,0,0,2"
+                                            LastChildFill="True">
+                                            <CheckBox
+                                                VerticalAlignment="Center"
+                                                Click="SaveData_Click"
+                                                IsChecked="{Binding IsCompleted}" />
+                                            <Button
+                                                Margin="5,0,0,0"
+                                                Click="DeleteGoal_Click"
+                                                Content="Delete"
+                                                DockPanel.Dock="Right" />
+                                            <TextBlock
+                                                Margin="5,0"
+                                                Opacity="1.0"
+                                                Style="{StaticResource GoalTextStyle}"
+                                                Text="{Binding Title}"
+                                                TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </HierarchicalDataTemplate.ItemTemplate>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+
+                <DockPanel x:Name="InputDock" Margin="0,10,0,0">
+                    <Button
+                        Width="75"
+                        Margin="5,0"
+                        Click="AddGoal_Click"
+                        Content="Add Goal"
+                        DockPanel.Dock="Right" />
+                    <TextBox x:Name="NewGoalInput" Margin="0,0,5,0" />
+                </DockPanel>
+            </StackPanel>
+
+
+            <StackPanel x:Name="displayDock" Visibility="Collapsed">
+                <DockPanel>
+                    <Button Click="ToggleVisibility_Click" Content="^^^" />
+                </DockPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>
