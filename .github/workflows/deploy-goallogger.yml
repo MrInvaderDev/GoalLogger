@@ -2,12 +2,12 @@ name: "Deploy GoalLogger"
 
 on:
   push:
-    branches: [ main ]
     tags:
       - "goallogger/v*"
 
 env:
   PROJECT_PATH: GoalLogger/GoalLogger.csproj
+  PUBLISH_DIR: GoalLogger/bin/Release/net10.0-windows/win-x64/publish/
 
 jobs:
   deploy:
@@ -15,28 +15,25 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v2
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v1
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - run: dotnet restore ${{ env.PROJECT_PATH }}
+      - name: Restore Dependencies
+        run: dotnet restore ${{ env.PROJECT_PATH }}
 
-      - run: dotnet build ${{ env.PROJECT_PATH }} -c Release --no-restore
+      - name: Build and Publish
+        # Combined into publish to ensure single-file properties are applied correctly
+        run: dotnet publish ${{ env.PROJECT_PATH }} -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o ${{ env.PUBLISH_DIR }}
 
-      - run: dotnet publish ${{ env.PROJECT_PATH }} -c Release --self-contained -r win-x64 -p:PublishSingleFile=true --no-build
-
-      - uses: actions/create-release@v1
-        id: create_release
+      - name: Create Release and Upload Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          # This will upload every .exe found in the output folder
+          files: ${{ env.PUBLISH_DIR }}/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: ${{ github.ref }}
-
-      - uses: csexton/release-asset-action@v2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          pattern: GoalLogger/bin/Release/netcoreapp3.1/win-x64/publish/*.exe
-          release-url: ${{ steps.create_release.outputs.upload_url }}
