@@ -10,7 +10,7 @@
     AllowsTransparency="True"
     Background="{x:Null}"
     FocusManager.FocusedElement="{Binding ElementName=NewGoalInput}"
-    Icon="/Ghost.png"
+    Icon="/GoalLogger-Icon.png"
     KeyDown="Window_KeyDown"
     Loaded="Window_Loaded"
     ResizeMode="NoResize"
