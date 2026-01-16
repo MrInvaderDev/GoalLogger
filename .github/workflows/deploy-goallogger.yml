@@ -25,19 +25,16 @@ jobs:
       - name: Restore
         run: dotnet restore ${{ env.PROJECT_PATH }}
 
-      - name: Build
-        run: dotnet build ${{ env.PROJECT_PATH }} -c Release --no-restore
-
-      - name: Publish
-        # Added "-o ./publish" to force a consistent output location
-        run: dotnet publish ${{ env.PROJECT_PATH }} -c Release --self-contained -r win-x64 -p:PublishSingleFile=true --no-build -o ./publish
+      - name: Publish (Single Step)
+        # Combined build into publish and removed --no-build to avoid bundling locks
+        # Changed / to \ for Windows-native path compatibility
+        run: dotnet publish ${{ env.PROJECT_PATH }} -c Release --self-contained -r win-x64 -p:PublishSingleFile=true -o .\publish
 
       - name: Create Release and Upload Asset
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          # Points directly to the file in the new output folder
-          files: ./publish/GoalLogger.exe
+          files: .\publish\GoalLogger.exe
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
         env:
