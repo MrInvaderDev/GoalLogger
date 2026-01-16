@@ -102,7 +102,27 @@ namespace GoalLogger
 
                 if (result == MessageBoxResult.Yes)
                 {
-                    Profiles.Remove(CurrentProfile);
+                    // Remove the current profile
+                    var removed = CurrentProfile;
+                    if (Profiles != null && Profiles.Contains(removed))
+                    {
+                        Profiles.Remove(removed);
+                    }
+
+                    // If there are other profiles, select the first one; otherwise clear the selection
+                    if (Profiles != null && Profiles.Count > 0)
+                    {
+                        CurrentProfile = Profiles.First();
+                    }
+                    else
+                    {
+                        CurrentProfile = null;
+                    }
+
+                    // Close any open profile UI
+                    if (ProfileToggle != null) ProfileToggle.IsChecked = false;
+                    if (ProfilePopup != null) ProfilePopup.IsOpen = false;
+
                     SaveData();
                 }
                 else if (result == MessageBoxResult.No)
