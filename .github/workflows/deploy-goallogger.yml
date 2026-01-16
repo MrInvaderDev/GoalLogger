@@ -28,6 +28,7 @@ jobs:
 
       - name: Build and Publish
         # Combined into publish to ensure single-file properties are applied correctly
+        # Combined into publish to ensure single-file properties are applied correctly
         run: dotnet publish ${{ env.PROJECT_PATH }} -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o ${{ env.PUBLISH_DIR }}
 
       - name: Create Release and Upload Asset
