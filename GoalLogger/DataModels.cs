@@ -26,10 +26,22 @@ public class Goal : INotifyPropertyChanged
     protected void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-public class GoalCategory
+public class GoalCategory : INotifyPropertyChanged
 {
+    private bool _isExpanded;
+
     public string Name { get; set; }
     public ObservableCollection<Goal> Goals { get; set; } = new ObservableCollection<Goal>();
+
+    // Tracks whether the category is expanded in the UI
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set { _isExpanded = value; OnPropertyChanged(nameof(IsExpanded)); }
+    }
+
+    public event PropertyChangedEventHandler PropertyChanged;
+    protected void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 public class UserProfile

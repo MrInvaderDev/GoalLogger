@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
+using System.Linq;
 
 namespace GoalLogger
 {
@@ -40,7 +41,9 @@ namespace GoalLogger
         // Renamed to match XAML Click="CreateNewProfile_Click"
         private void CreateNewProfile_Click(object sender, RoutedEventArgs e)
         {
-            CreateNewProfile();
+            // Prefer the inline textbox value when present
+            var inline = NewProfileInput?.Text;
+            CreateNewProfile(inline);
         }
 
         private void DeleteProfile_Click(object sender, RoutedEventArgs e)
@@ -48,16 +51,41 @@ namespace GoalLogger
             DeleteProfile();
         }
 
-        private void CreateNewProfile()
+        private void CreateNewProfile(string inlineName = null)
         {
-            // Requires reference to Microsoft.VisualBasic assembly
-            string name = Microsoft.VisualBasic.Interaction.InputBox("Enter Profile Name:", "New Profile", "User1");
+            // If an inline name was provided use it, otherwise fall back to the old InputBox
+            string name = inlineName;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                // Requires reference to Microsoft.VisualBasic assembly
+                name = Microsoft.VisualBasic.Interaction.InputBox("Enter Profile Name:", "New Profile", "User1");
+            }
+
             if (!string.IsNullOrWhiteSpace(name))
             {
                 var newProfile = new UserProfile { Name = name };
                 Profiles.Add(newProfile);
                 CurrentProfile = newProfile;
                 SaveData();
+
+                // Clear the inline input and move focus back to the profile toggle
+                if (NewProfileInput != null)
+                {
+                    NewProfileInput.Clear();
+                    ProfileToggle?.Focus();
+                }
+            }
+        }
+
+        // Click handler for profile items in the popup list
+        private void ProfileItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement fe && fe.DataContext is UserProfile profile)
+            {
+                CurrentProfile = profile;
+                // Close popup and reset toggle
+                if (ProfileToggle != null) ProfileToggle.IsChecked = false;
+                if (ProfilePopup != null) ProfilePopup.IsOpen = false;
             }
         }
 
