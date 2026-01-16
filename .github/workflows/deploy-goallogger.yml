@@ -6,6 +6,9 @@ on:
     tags:
       - "goallogger/v*"     # Also runs when you push a matching tag
 
+env:
+  PROJECT_PATH: GoalLogger/GoalLogger.csproj
+
 jobs:
   deploy:
     runs-on: windows-latest
