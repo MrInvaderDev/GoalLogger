@@ -11,11 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Ghost.png" />
+    <None Remove="GoalLogger-Icon.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Ghost.png" />
+    <Resource Include="GoalLogger-Icon.png" />
   </ItemGroup>
 
 </Project>
