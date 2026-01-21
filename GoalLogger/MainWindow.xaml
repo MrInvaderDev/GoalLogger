@@ -11,7 +11,6 @@
     Background="{x:Null}"
     FocusManager.FocusedElement="{Binding ElementName=NewGoalInput}"
     Icon="/GoalLogger-Icon.png"
-    KeyDown="Window_KeyDown"
     Loaded="Window_Loaded"
     ResizeMode="NoResize"
     SizeChanged="Window_SizeChanged"
@@ -361,7 +360,7 @@
                             Width="165"
                             Height="30"
                             Margin="0,0,10,0"
-                            Padding="8"
+                            Padding="8,2"
                             HorizontalContentAlignment="Left"
                             Background="#0B1320"
                             BorderBrush="#243240"
@@ -417,6 +416,9 @@
                         </Popup>
 
                         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                            <!--  Window position selector  -->
+                            <!--  Position selector overlay toggled with Ctrl+L  -->
+                            <!--  Miniature 3x3 selector appears centered when toggled  -->
                             <TextBox
                                 x:Name="NewProfileInput"
                                 Width="120"
@@ -427,6 +429,7 @@
                                 Margin="1,0"
                                 Click="CreateNewProfile_Click"
                                 Content="Add" />
+                            <!--  Hotkeys button removed (settings accessible via Escape hotkey)  -->
                             <Button
                                 Width="50"
                                 Margin="1,0"
@@ -506,6 +509,137 @@
                         <Button Click="ToggleVisibility_Click" Content="^^^" />
                     </DockPanel>
                 </StackPanel>
+
+                <!--  Position chooser overlay  -->
+                <Grid
+                    x:Name="PositionOverlay"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed">
+                    <Border
+                        Width="260"
+                        Padding="12"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="#0B1320"
+                        BorderBrush="#243240"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <StackPanel>
+                            <TextBlock
+                                Margin="0,0,0,8"
+                                HorizontalAlignment="Center"
+                                FontWeight="Bold"
+                                Foreground="{StaticResource PrimaryTextBrush}"
+                                Text="Choose window position" />
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!--  9 mini buttons styled with modern look  -->
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="0">
+                                    Top Left
+                                </Button>
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="1">
+                                    Top Middle
+                                </Button>
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="2"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="2">
+                                    Top Right
+                                </Button>
+
+                                <Button
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="3">
+                                    Middle Left
+                                </Button>
+                                <Button
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="4">
+                                    Center
+                                </Button>
+                                <Button
+                                    Grid.Row="1"
+                                    Grid.Column="2"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="5">
+                                    Middle Right
+                                </Button>
+
+                                <Button
+                                    Grid.Row="2"
+                                    Grid.Column="0"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="6">
+                                    Bottom Left
+                                </Button>
+                                <Button
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="7">
+                                    Bottom Middle
+                                </Button>
+                                <Button
+                                    Grid.Row="2"
+                                    Grid.Column="2"
+                                    Width="64"
+                                    Height="40"
+                                    Margin="4"
+                                    Click="PositionButton_Click"
+                                    Tag="8">
+                                    Bottom Right
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Grid>
         </Border>
     </Grid>

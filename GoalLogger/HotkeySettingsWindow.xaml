@@ -1,0 +1,182 @@
+<Window
+    x:Class="GoalLogger.HotkeySettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Hotkey Settings"
+    Width="420"
+    Height="320"
+    AllowsTransparency="True"
+    Background="{x:Null}"
+    ResizeMode="NoResize"
+    WindowStartupLocation="CenterOwner"
+    WindowStyle="None">
+    <Window.Resources>
+        <!-- Color palette (match main window style) -->
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Opacity="0.95" Color="#0F1724" />
+        <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Offset="0" Color="#4FACFE" />
+            <GradientStop Offset="1" Color="#00F2FE" />
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="AccentBrush" Color="#4FACFE" />
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#E6EEF8" />
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#9AA7B6" />
+
+        <!-- Modern Button style copied/adapted from main window -->
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6" BorderBrush="#243240" BorderThickness="1" Padding="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource AccentGradient}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border
+        Margin="12"
+        Padding="12"
+        Background="#0B1320"
+        BorderBrush="#243240"
+        BorderThickness="1"
+        CornerRadius="8">
+        <StackPanel>
+
+            <TextBlock
+                Margin="0,6,0,4"
+                Foreground="{StaticResource SecondaryTextBrush}"
+                Text="Customize Hotkeys" />
+            <Grid Margin="0,0,0,6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="140" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Toggle App Visibility
+                </TextBlock>
+                <Button
+                    x:Name="ToggleHotkeyButton"
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Ctrl + H
+                </Button>
+
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Open Position Overlay
+                </TextBlock>
+                <Button
+                    x:Name="PositionHotkeyButton"
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Ctrl + L
+                </Button>
+
+                <TextBlock
+                    Grid.Row="2"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Open Hotkey Settings
+                </TextBlock>
+                <Button
+                    x:Name="ShowSettingsButton"
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Esc
+                </Button>
+
+                <TextBlock
+                    Grid.Row="3"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Increase Opacity
+                </TextBlock>
+                <Button
+                    x:Name="OpacityUpButton"
+                    Grid.Row="3"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Ctrl + +
+                </Button>
+
+                <TextBlock
+                    Grid.Row="4"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Decrease Opacity
+                </TextBlock>
+                <Button
+                    x:Name="OpacityDownButton"
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Ctrl + -
+                </Button>
+
+                <TextBlock
+                    Grid.Row="5"
+                    Grid.Column="0"
+                    Foreground="{StaticResource PrimaryTextBrush}">
+                    Close Application
+                </TextBlock>
+                <Button
+                    x:Name="CloseHotkeyButton"
+                    Grid.Row="5"
+                    Grid.Column="1"
+                    Click="HotkeyRecordButton_Click">
+                    Ctrl + Alt + X
+                </Button>
+            </Grid>
+
+            <StackPanel
+                Margin="0,8,0,0"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+                <Button
+                    Width="90"
+                    Margin="4"
+                    Click="Ok_Click">
+                    Save
+                </Button>
+                <Button
+                    Width="90"
+                    Margin="4"
+                    Click="Cancel_Click">
+                    Cancel
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

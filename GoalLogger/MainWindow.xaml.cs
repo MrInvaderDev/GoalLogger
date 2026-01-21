@@ -1,10 +1,13 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using System.IO;
 using System.Text.Json;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 
 namespace GoalLogger
 {
@@ -13,7 +16,228 @@ namespace GoalLogger
         private ObservableCollection<UserProfile> _profiles;
         private UserProfile _currentProfile;
 
-        private readonly string _filePath = "profiles.json";
+        private string _filePath;
+        // Global hotkey support
+        private IntPtr _windowHandle = IntPtr.Zero;
+        private HwndSource _hwndSource;
+        private const int HOTKEY_ID = 0xB001;
+        private const uint MOD_CONTROL = 0x0002;
+        private const int VK_H = 0x48; // 'H'
+        private const int WM_HOTKEY = 0x0312;
+        private string _settingsPath;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, int vk);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        // AppSettings moved to HotkeySettings.cs; use AppSettingsStore to hold loaded settings
+        private AppSettings AppSettingsStore = new AppSettings();
+
+        // (HotkeySettings is defined in HotkeySettings.cs)
+
+        // Hotkey settings UI
+        private void OpenHotkeySettings_Click(object sender, RoutedEventArgs e)
+        {
+            // Simple dialog built in code-behind to allow changing hotkeys
+            var dlg = new HotkeySettingsWindow(this);
+            dlg.Owner = this;
+            if (dlg.ShowDialog() == true)
+            {
+                // HotkeySettingsWindow already applies and saves changes via
+                // ApplyAndSaveHotkeys(), which updates AppSettingsStore and
+                // re-registers hotkeys. Ensure registrations are up-to-date in
+                // case the dialog flow changed; avoid accessing dlg.Settings
+                // which is not populated by the dialog (was null and caused
+                // a NullReferenceException).
+                RegisterAllHotkeysFromSettings();
+            }
+        }
+
+        public AppSettings GetAppSettings() => AppSettingsStore;
+        // Methods to allow HotkeySettingsWindow to update settings safely
+        public void SetAppSettingsToggle(uint mod, int key)
+        {
+            AppSettingsStore.ToggleModifier = mod;
+            AppSettingsStore.ToggleKey = key;
+        }
+        public void SetAppSettingsPosition(uint mod, int key)
+        {
+            AppSettingsStore.PositionModifier = mod;
+            AppSettingsStore.PositionKey = key;
+        }
+        public void SetAppSettingsShowSettings(uint mod, int key)
+        {
+            AppSettingsStore.ShowSettingsModifier = mod;
+            AppSettingsStore.ShowSettingsKey = key;
+        }
+        public void SetAppSettingsOpacityUp(uint mod, int key)
+        {
+            AppSettingsStore.OpacityUpModifier = mod;
+            AppSettingsStore.OpacityUpKey = key;
+        }
+        public void SetAppSettingsOpacityDown(uint mod, int key)
+        {
+            AppSettingsStore.OpacityDownModifier = mod;
+            AppSettingsStore.OpacityDownKey = key;
+        }
+        public void SetAppSettingsClose(uint mod, int key)
+        {
+            AppSettingsStore.CloseModifier = mod;
+            AppSettingsStore.CloseKey = key;
+        }
+
+        // Apply current AppSettingsStore and persist
+        public void ApplyAndSaveHotkeys()
+        {
+            // save settings file
+            SaveSettings();
+            // re-register hotkeys
+            UpdateHotkeysFromSettings(new HotkeySettings { Modifier = AppSettingsStore.ToggleModifier, Key = AppSettingsStore.ToggleKey });
+        }
+
+        private void UpdateHotkeysFromSettings(HotkeySettings newSettings)
+        {
+            // Update AppSettingsStore for toggle and persist
+            AppSettingsStore.ToggleModifier = newSettings.Modifier;
+            AppSettingsStore.ToggleKey = newSettings.Key;
+            SaveSettings();
+
+            // Re-register all hotkeys from the (possibly) updated AppSettingsStore
+            RegisterAllHotkeysFromSettings();
+        }
+
+        // Unregister all previously-registered hotkeys
+        public void UnregisterAllHotkeys()
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            for (int i = 0; i < 6; i++)
+            {
+                try { UnregisterHotKey(_windowHandle, HOTKEY_ID + i); } catch { }
+            }
+        }
+
+        // Register all hotkeys according to AppSettingsStore
+        public void RegisterAllHotkeysFromSettings()
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+
+            // Clear any prior registrations first so remapped keys do not leave old registrations active
+            UnregisterAllHotkeys();
+
+            // Register the global-only hotkey (toggle visibility)
+            RegisterGlobalHotkeysFromSettings();
+
+            // Register scoped hotkeys only when the app is active
+            if (this.IsActive || this.IsFocused)
+            {
+                RegisterScopedHotkeysFromSettings();
+            }
+        }
+
+        // Register only the global hotkeys (toggle application visibility)
+        public void RegisterGlobalHotkeysFromSettings()
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            try { UnregisterHotKey(_windowHandle, HOTKEY_ID); } catch { }
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID, AppSettingsStore.ToggleModifier, AppSettingsStore.ToggleKey); } catch { }
+        }
+
+        // Register hotkeys that should only be active when the app is focused
+        public void RegisterScopedHotkeysFromSettings()
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID + 1, AppSettingsStore.PositionModifier, AppSettingsStore.PositionKey); } catch { }
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID + 2, AppSettingsStore.ShowSettingsModifier, AppSettingsStore.ShowSettingsKey); } catch { }
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID + 3, AppSettingsStore.OpacityUpModifier, AppSettingsStore.OpacityUpKey); } catch { }
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID + 4, AppSettingsStore.OpacityDownModifier, AppSettingsStore.OpacityDownKey); } catch { }
+            try { RegisterHotKey(_windowHandle, HOTKEY_ID + 5, AppSettingsStore.CloseModifier, AppSettingsStore.CloseKey); } catch { }
+        }
+
+        public void UnregisterScopedHotkeys()
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            for (int i = 1; i <= 5; i++)
+            {
+                try { UnregisterHotKey(_windowHandle, HOTKEY_ID + i); } catch { }
+            }
+        }
+
+        private void SaveHotkeySettings(HotkeySettings s)
+        {
+            // Persist hotkey settings alongside settings.json (not implemented in detail)
+            SaveSettings();
+        }
+
+        // Window message hook for global hotkey
+        private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_HOTKEY)
+            {
+                int id = wParam.ToInt32();
+                // Only the toggle hotkey (HOTKEY_ID) should be global.
+                // All other hotkeys are scoped and should only be handled when the app is active.
+                if (id != HOTKEY_ID && !(this.IsActive || this.IsFocused))
+                {
+                    // ignore scoped hotkey events when app is not focused
+                    return IntPtr.Zero;
+                }
+                if (id == HOTKEY_ID)
+                {
+                    // toggle app visibility
+                    ToggleAppVisibility();
+                    handled = true;
+                }
+                else if (id == HOTKEY_ID + 1)
+                {
+                    // position overlay
+                    TogglePositionOverlay();
+                    handled = true;
+                }
+                else if (id == HOTKEY_ID + 2)
+                {
+                    // open hotkey settings
+                    OpenHotkeySettings_Click(null, null);
+                    handled = true;
+                }
+                else if (id == HOTKEY_ID + 3)
+                {
+                    // increase opacity
+                    this.Opacity = Math.Min(1.0, this.Opacity + 0.1);
+                    handled = true;
+                }
+                else if (id == HOTKEY_ID + 4)
+                {
+                    // decrease opacity
+                    this.Opacity = Math.Max(0.1, this.Opacity - 0.1);
+                    handled = true;
+                }
+                else if (id == HOTKEY_ID + 5)
+                {
+                    // close app
+                    this.Close();
+                    handled = true;
+                }
+            }
+            return IntPtr.Zero;
+        }
+
+        private void ToggleAppVisibility()
+        {
+            // If window is visible, hide to tray (minimize to taskbar hidden)
+            if (this.Visibility == Visibility.Visible && this.WindowState != WindowState.Minimized)
+            {
+                this.Hide();
+            }
+            else
+            {
+                // Show and bring to foreground
+                this.Show();
+                this.WindowState = WindowState.Normal;
+                this.Activate();
+            }
+        }
         private bool _isVisible = true;
 
         public ObservableCollection<UserProfile> Profiles
@@ -31,11 +255,56 @@ namespace GoalLogger
         public MainWindow()
         {
             InitializeComponent();
+            // Determine profiles.json path inside user's Documents\GoalLogger
+            var documents = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
+            var folder = System.IO.Path.Combine(documents, "GoalLogger");
+            _filePath = System.IO.Path.Combine(folder, "profiles.json");
+            _settingsPath = System.IO.Path.Combine(folder, "settings.json");
+
+            // Load settings first so position and hotkeys are available during Window_Loaded
+            LoadSettings();
+
             LoadData();
             DataContext = this;
 
             // Prompt for profile if none exist on startup
             if (Profiles.Count == 0) { CreateNewProfile(); }
+
+            // Register global hotkeys when window is initialized
+            this.SourceInitialized += (s, e) =>
+            {
+                _windowHandle = new WindowInteropHelper(this).Handle;
+                _hwndSource = HwndSource.FromHwnd(_windowHandle);
+                _hwndSource.AddHook(HwndHook);
+                // Register only the global hotkey here; scoped hotkeys are registered when window is focused
+                RegisterGlobalHotkeysFromSettings();
+            };
+            // Register/unregister scoped hotkeys when window gains/loses activation
+            this.Activated += (s, e) =>
+            {
+                // ensure global hotkey remains registered
+                RegisterGlobalHotkeysFromSettings();
+                // register scoped ones
+                RegisterScopedHotkeysFromSettings();
+            };
+            this.Deactivated += (s, e) =>
+            {
+                // remove scoped hotkeys so they don't fire when app not focused
+                UnregisterScopedHotkeys();
+            };
+            this.Closed += (s, e) =>
+            {
+                // Unregister hotkey
+                if (_windowHandle != IntPtr.Zero)
+                {
+                    // Unregister everything
+                    UnregisterAllHotkeys();
+                }
+                if (_hwndSource != null)
+                {
+                    _hwndSource.RemoveHook(HwndHook);
+                }
+            };
         }
 
         // Renamed to match XAML Click="CreateNewProfile_Click"
@@ -58,7 +327,7 @@ namespace GoalLogger
             if (string.IsNullOrWhiteSpace(name))
             {
                 // Requires reference to Microsoft.VisualBasic assembly
-                name = Microsoft.VisualBasic.Interaction.InputBox("Enter Profile Name:", "New Profile", "User1");
+                name = Microsoft.VisualBasic.Interaction.InputBox("Enter Profile Name:", "New Profile", "New Profile");
             }
 
             if (!string.IsNullOrWhiteSpace(name))
@@ -199,7 +468,69 @@ namespace GoalLogger
         private void SaveData()
         {
             string json = JsonSerializer.Serialize(Profiles);
-            File.WriteAllText(_filePath, json);
+            try
+            {
+                var dir = System.IO.Path.GetDirectoryName(_filePath);
+                if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                File.WriteAllText(_filePath, json);
+            }
+            catch
+            {
+                // Swallow IO errors here to avoid crashing UI; could log if needed
+            }
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                var dir = System.IO.Path.GetDirectoryName(_settingsPath);
+                if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                // persist current AppSettingsStore values
+                // ensure window position is synchronized
+                if (this.Tag is int t) AppSettingsStore.WindowPosition = t;
+
+                var json = JsonSerializer.Serialize(AppSettingsStore);
+                File.WriteAllText(_settingsPath, json);
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        private void LoadSettings()
+        {
+            try
+            {
+                if (File.Exists(_settingsPath))
+                {
+                    var json = File.ReadAllText(_settingsPath);
+                    var settings = JsonSerializer.Deserialize<AppSettings>(json);
+                    if (settings != null)
+                    {
+                        AppSettingsStore = settings;
+                        this.Tag = AppSettingsStore.WindowPosition;
+                    }
+                }
+                else
+                {
+                    AppSettingsStore.WindowPosition = 6; // default bottom-left
+                    this.Tag = 6;
+                }
+            }
+            catch
+            {
+                AppSettingsStore.WindowPosition = 6;
+                this.Tag = 6;
+            }
         }
 
         private void LoadData()
@@ -219,46 +550,39 @@ namespace GoalLogger
         protected void OnPropertyChanged(string name) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-        private void Window_KeyDown(object sender, KeyEventArgs e)
+        private void TogglePositionOverlay()
         {
-            switch (e.Key)
-            {
-                case Key.Enter:
-                    AddGoal_Click(this, new RoutedEventArgs());
-                    break;
-                case Key.OemPlus:
-                case Key.Add:
-                    // 2. Check if Ctrl is also held down
-                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-                    {
-                        this.Opacity = Math.Min(1.0, this.Opacity + 0.1);
-                        e.Handled = true; // Stop the '+' from being typed into a textbox
-                    }
-                    break;
+            if (PositionOverlay == null) return;
 
-                // Handle both main keyboard (-) and Numpad (-)
-                case Key.OemMinus:
-                case Key.Subtract:
-                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-                    {
-                        this.Opacity = Math.Max(0.1, this.Opacity - 0.1);
-                        e.Handled = true;
-                    }
-                    break;
-                case Key.X:
-                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
-                    {
-                        this.Close();
-                        e.Handled = true;
-                    }
-                    break;
-                case Key.H:
-                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-                    {
-                        ToggleVisibility_Click(this, new RoutedEventArgs());
-                        e.Handled = true;
-                    }
-                    break;
+            if (PositionOverlay.Visibility == Visibility.Visible)
+            {
+                PositionOverlay.Visibility = Visibility.Collapsed;
+                PositionOverlay.IsHitTestVisible = false;
+            }
+            else
+            {
+                PositionOverlay.Visibility = Visibility.Visible;
+                PositionOverlay.IsHitTestVisible = true;
+            }
+        }
+
+        private void PositionButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement fe && int.TryParse(fe.Tag?.ToString(), out int idx))
+            {
+                // store index on the window Tag for persistence during this session
+                this.Tag = idx;
+                ApplyPosition();
+
+                // persist selection
+                SaveSettings();
+
+                // Apply and close overlay
+                if (PositionOverlay != null)
+                {
+                    PositionOverlay.Visibility = Visibility.Collapsed;
+                    PositionOverlay.IsHitTestVisible = false;
+                }
             }
         }
 
@@ -296,22 +620,79 @@ namespace GoalLogger
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            ApplyPosition();
+        }
+
+        // New: position combo handler and helper
+        private void PositionCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            ApplyPosition();
+        }
+
+        private void ApplyPosition()
+        {
             var workingArea = SystemParameters.WorkArea;
-            this.Left = workingArea.Left;
-            this.Top = workingArea.Top + workingArea.Height - this.Height;
+
+            // Determine pos from Window.Tag (set by overlay) or existing PositionCombo if present
+            int pos = 6; // default Bottom Left
+            if (this.Tag is int t)
+            {
+                pos = t;
+            }
+
+            double left = workingArea.Left;
+            double top = workingArea.Top;
+
+            switch (pos)
+            {
+                case 0: // Top Left
+                    left = workingArea.Left;
+                    top = workingArea.Top;
+                    break;
+                case 1: // Top Middle
+                    left = workingArea.Left + (workingArea.Width - this.Width) / 2;
+                    top = workingArea.Top;
+                    break;
+                case 2: // Top Right
+                    left = workingArea.Left + workingArea.Width - this.Width;
+                    top = workingArea.Top;
+                    break;
+                case 3: // Middle Left
+                    left = workingArea.Left;
+                    top = workingArea.Top + (workingArea.Height - this.Height) / 2;
+                    break;
+                case 4: // Middle Center
+                    left = workingArea.Left + (workingArea.Width - this.Width) / 2;
+                    top = workingArea.Top + (workingArea.Height - this.Height) / 2;
+                    break;
+                case 5: // Middle Right
+                    left = workingArea.Left + workingArea.Width - this.Width;
+                    top = workingArea.Top + (workingArea.Height - this.Height) / 2;
+                    break;
+                case 6: // Bottom Left
+                    left = workingArea.Left;
+                    top = workingArea.Top + workingArea.Height - this.Height;
+                    break;
+                case 7: // Bottom Middle
+                    left = workingArea.Left + (workingArea.Width - this.Width) / 2;
+                    top = workingArea.Top + workingArea.Height - this.Height;
+                    break;
+                case 8: // Bottom Right
+                    left = workingArea.Left + workingArea.Width - this.Width;
+                    top = workingArea.Top + workingArea.Height - this.Height;
+                    break;
+            }
+
+            this.Left = left;
+            this.Top = top;
         }
 
         private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                var workingArea = SystemParameters.WorkArea;
-
-                // Keep it pinned to the left edge
-                this.Left = workingArea.Left;
-
-                // Calculate bottom position based on the final ActualHeight
-                this.Top = workingArea.Top + workingArea.Height - this.ActualHeight;
+                // Re-apply the chosen position after the size change
+                ApplyPosition();
             }), System.Windows.Threading.DispatcherPriority.Render);
         }
     }
