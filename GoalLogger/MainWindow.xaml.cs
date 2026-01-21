@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.IO;
 using System.Text.Json;
 using System.Collections.ObjectModel;
@@ -249,7 +252,50 @@ namespace GoalLogger
         public UserProfile CurrentProfile
         {
             get => _currentProfile;
-            set { _currentProfile = value; OnPropertyChanged(nameof(CurrentProfile)); }
+            set
+            {
+                _currentProfile = value;
+                OnPropertyChanged(nameof(CurrentProfile));
+                // Reset category selector when profile changes
+                try
+                {
+                    ClearSelectedCategoryInternal();
+                }
+                catch { }
+            }
+        }
+
+        // The currently-selected category for quick-add (set via double-click)
+        private GoalCategory _selectedCategoryForAdd = null;
+
+        private void ClearSelectedCategoryInternal()
+        {
+            _selectedCategoryForAdd = null;
+            if (SelectedCategoryDisplay != null)
+            {
+                SelectedCategoryDisplay.Text = string.Empty;
+                SelectedCategoryDisplay.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void ClearSelectedCategory_Click(object sender, RoutedEventArgs e)
+        {
+            ClearSelectedCategoryInternal();
+        }
+
+        private void Category_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 2 && sender is TextBlock tb && tb.DataContext is GoalCategory cat)
+            {
+                _selectedCategoryForAdd = cat;
+                if (SelectedCategoryDisplay != null)
+                {
+                    SelectedCategoryDisplay.Text = cat.Name;
+                    SelectedCategoryDisplay.Visibility = Visibility.Visible;
+                }
+                // give focus back to the goal input so user can continue typing
+                NewGoalInput?.Focus();
+            }
         }
 
         public MainWindow()
@@ -341,7 +387,7 @@ namespace GoalLogger
                 if (NewProfileInput != null)
                 {
                     NewProfileInput.Clear();
-                    ProfileToggle?.Focus();
+                    // Do not auto-focus anything after creating a profile to avoid stealing focus on launch
                 }
             }
         }
@@ -355,6 +401,7 @@ namespace GoalLogger
                 // Close popup and reset toggle
                 if (ProfileToggle != null) ProfileToggle.IsChecked = false;
                 if (ProfilePopup != null) ProfilePopup.IsOpen = false;
+                // No-op edit to keep patch grouping consistent
             }
         }
 
@@ -422,14 +469,21 @@ namespace GoalLogger
                 }
                 else
                 {
-                    // Optionally handle input without category
-                    var defaultCategory = CurrentProfile.Categories.FirstOrDefault(c => c.Name == "General");
-                    if (defaultCategory == null)
+                    // If a category was selected via double-click, use it
+                    GoalCategory targetCategory = _selectedCategoryForAdd;
+
+                    // If no selection, fall back to 'General' or create it
+                    if (targetCategory == null)
                     {
-                        defaultCategory = new GoalCategory { Name = "General" };
-                        CurrentProfile.Categories.Add(defaultCategory);
+                        targetCategory = CurrentProfile.Categories.FirstOrDefault(c => c.Name == "General");
+                        if (targetCategory == null)
+                        {
+                            targetCategory = new GoalCategory { Name = "General" };
+                            CurrentProfile.Categories.Add(targetCategory);
+                        }
                     }
-                    defaultCategory.Goals.Add(new Goal { Title = input.Trim(), IsCompleted = false });
+
+                    targetCategory.Goals.Add(new Goal { Title = input.Trim(), IsCompleted = false });
                 }
 
                 NewGoalInput.Clear();
@@ -623,6 +677,29 @@ namespace GoalLogger
             ApplyPosition();
         }
 
+        // Handle Enter key to trigger different actions depending on which TextBox is focused
+        private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                // If the NewProfileInput has keyboard focus, trigger CreateNewProfile_Click
+                if (NewProfileInput != null && NewProfileInput.IsFocused)
+                {
+                    CreateNewProfile_Click(NewProfileInput, new RoutedEventArgs());
+                    e.Handled = true;
+                    return;
+                }
+
+                // If the NewGoalInput has keyboard focus, trigger AddGoal_Click
+                if (NewGoalInput != null && NewGoalInput.IsFocused)
+                {
+                    AddGoal_Click(NewGoalInput, new RoutedEventArgs());
+                    e.Handled = true;
+                    return;
+                }
+            }
+        }
+
         // New: position combo handler and helper
         private void PositionCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
@@ -694,6 +771,77 @@ namespace GoalLogger
                 // Re-apply the chosen position after the size change
                 ApplyPosition();
             }), System.Windows.Threading.DispatcherPriority.Render);
+        }
+
+        // Allow clicking on empty space in the TreeView to clear selection.
+        // This handler walks up from the original mouse target and if it finds
+        // that a TreeViewItem was clicked it leaves selection alone; otherwise
+        // it clears the selected item(s).
+        private void GoalsTreeView_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // Find the control that was clicked
+            var original = e.OriginalSource as DependencyObject;
+            while (original != null && !(original is TreeViewItem) && !(original is TreeView))
+            {
+                original = VisualTreeHelper.GetParent(original);
+            }
+
+            // If click did not land on a TreeViewItem (i.e., on empty space), clear selection
+            if (!(original is TreeViewItem))
+            {
+                // Clear any selection
+                if (GoalsTreeView != null)
+                {
+                    // Clear selection by finding the selected item(s) and unselecting their TreeViewItem containers
+                    var selected = GoalsTreeView.SelectedItem;
+                    if (selected != null)
+                    {
+                        // Try to get the TreeViewItem container and unselect it
+                        var tvi = GoalsTreeView.ItemContainerGenerator.ContainerFromItem(selected) as TreeViewItem;
+                        if (tvi != null)
+                        {
+                            tvi.IsSelected = false;
+                        }
+                        else
+                        {
+                            // For nested items, walk categories
+                            foreach (var cat in CurrentProfile?.Categories ?? new System.Collections.ObjectModel.ObservableCollection<GoalCategory>())
+                            {
+                                foreach (var goal in cat.Goals)
+                                {
+                                    var cont = FindContainerForItem(GoalsTreeView, goal);
+                                    if (cont != null)
+                                    {
+                                        cont.IsSelected = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Allow click to proceed so focus moves out
+                e.Handled = false;
+            }
+        }
+
+        // Helper to find a TreeViewItem by data item. Recurses into children.
+        private TreeViewItem FindContainerForItem(ItemsControl parent, object item)
+        {
+            if (parent == null) return null;
+            var tvi = parent.ItemContainerGenerator.ContainerFromItem(item) as TreeViewItem;
+            if (tvi != null) return tvi;
+
+            // Recurse into children
+            foreach (var child in parent.Items)
+            {
+                var childContainer = parent.ItemContainerGenerator.ContainerFromItem(child) as TreeViewItem;
+                if (childContainer != null)
+                {
+                    var found = FindContainerForItem(childContainer, item);
+                    if (found != null) return found;
+                }
+            }
+            return null;
         }
     }
 }

@@ -9,9 +9,10 @@
     Width="500"
     AllowsTransparency="True"
     Background="{x:Null}"
-    FocusManager.FocusedElement="{Binding ElementName=NewGoalInput}"
+    
     Icon="/GoalLogger-Icon.png"
     Loaded="Window_Loaded"
+    PreviewKeyDown="Window_PreviewKeyDown"
     ResizeMode="NoResize"
     SizeChanged="Window_SizeChanged"
     SizeToContent="Height"
@@ -440,6 +441,7 @@
 
                     <TreeView
                         x:Name="GoalsTreeView"
+                        PreviewMouseLeftButtonDown="GoalsTreeView_PreviewMouseLeftButtonDown"
                         MaxHeight="300"
                         Background="Transparent"
                         ItemsSource="{Binding CurrentProfile.Categories}"
@@ -458,7 +460,8 @@
                                     <TextBlock
                                         FontWeight="Bold"
                                         Foreground="{StaticResource PrimaryTextBrush}"
-                                        Text="{Binding Name}" />
+                                        Text="{Binding Name}"
+                                        MouseLeftButtonDown="Category_MouseDoubleClick" />
                                 </StackPanel>
                                 <HierarchicalDataTemplate.ItemTemplate>
                                     <DataTemplate>
@@ -497,6 +500,21 @@
                             Click="AddGoal_Click"
                             Content="Add Goal"
                             DockPanel.Dock="Right" />
+                        <!-- Selected category display and clear button -->
+                        <Button
+                            x:Name="ClearSelectedCategoryButton"
+                            Width="28"
+                            Margin="0,0,6,0"
+                            Click="ClearSelectedCategory_Click"
+                            Content="×"
+                            ToolTip="Clear selected category" />
+                        <TextBlock
+                            x:Name="SelectedCategoryDisplay"
+                            VerticalAlignment="Center"
+                            Margin="0,0,6,0"
+                            Foreground="{StaticResource AccentBrush}"
+                            FontWeight="Bold"
+                            Visibility="Collapsed" />
                         <TextBox x:Name="NewGoalInput" Margin="0,0,6,0" />
                     </DockPanel>
                 </StackPanel>
