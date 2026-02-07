@@ -6,18 +6,15 @@
     xmlns:local="clr-namespace:GoalLogger"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="GoalLogger"
-    Width="500"
+    Width="950"
+    Height="500"
     AllowsTransparency="True"
     Background="{x:Null}"
-    
     Icon="/GoalLogger-Icon.png"
     Loaded="Window_Loaded"
     PreviewKeyDown="Window_PreviewKeyDown"
     ResizeMode="NoResize"
-    SizeChanged="Window_SizeChanged"
-    SizeToContent="Height"
-    Topmost="True"
-    WindowStartupLocation="Manual"
+    WindowStartupLocation="CenterScreen"
     WindowStyle="None"
     mc:Ignorable="d">
 
@@ -27,6 +24,7 @@
             x:Key="WindowBackgroundBrush"
             Opacity="0.95"
             Color="#0F1724" />
+        <SolidColorBrush x:Key="WindowBackgroundAccent" Color="#0B1320" />
         <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Offset="0" Color="#4FACFE" />
             <GradientStop Offset="1" Color="#00F2FE" />
@@ -45,6 +43,8 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <Style x:Key="TitleBar" TargetType="Border" />
 
         <!--  Style for merged profile ToggleButton (rounded, accent hover, unified arrow)  -->
         <Style x:Key="MergedProfileToggleStyle" TargetType="ToggleButton">
@@ -330,333 +330,662 @@
     </Window.Resources>
 
     <Grid>
-        <Border
-            Margin="10"
-            Background="{StaticResource WindowBackgroundBrush}"
-            CornerRadius="12">
+        <Border Background="{StaticResource WindowBackgroundAccent}">
             <Border.Effect>
                 <DropShadowEffect
                     BlurRadius="18"
                     Opacity="0.6"
                     ShadowDepth="4" />
             </Border.Effect>
-
-            <Grid Margin="14">
+            <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="30" />
                     <RowDefinition />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel x:Name="contentDock" Grid.Row="0">
-                    <DockPanel x:Name="ProfileDock" Margin="0,0,0,12">
-                        <TextBlock
-                            Margin="0,0,10,0"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource AccentBrush}"
-                            Text="Profile:" />
-                        <!--  Merged profile selector: ToggleButton shows current profile and opens a Popup with profile list  -->
-                        <ToggleButton
-                            x:Name="ProfileToggle"
-                            Width="165"
-                            Height="30"
-                            Margin="0,0,10,0"
-                            Padding="8,2"
-                            HorizontalContentAlignment="Left"
-                            Background="#0B1320"
-                            BorderBrush="#243240"
-                            BorderThickness="1"
-                            Foreground="{StaticResource PrimaryTextBrush}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock VerticalAlignment="Center" Text="{Binding CurrentProfile.Name}" />
-                                <Border
-                                    Width="190"
-                                    Margin="8,0,0,0"
-                                    HorizontalAlignment="Right"
-                                    Background="Transparent">
-                                    <Path
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        Data="M 0 0 L 8 0 L 4 6 Z"
-                                        Fill="{StaticResource SecondaryTextBrush}" />
-                                </Border>
-                            </StackPanel>
-                        </ToggleButton>
-
-                        <Popup
-                            x:Name="ProfilePopup"
-                            AllowsTransparency="True"
-                            IsOpen="{Binding IsChecked, ElementName=ProfileToggle, Mode=TwoWay}"
-                            Placement="Bottom"
-                            PlacementTarget="{Binding ElementName=ProfileToggle}"
-                            StaysOpen="False">
-                            <Border
-                                Width="165"
-                                Padding="6"
-                                Background="{StaticResource WindowBackgroundBrush}"
-                                BorderBrush="#243240"
-                                BorderThickness="1"
-                                CornerRadius="6">
-                                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Hidden">
-                                    <ItemsControl ItemsSource="{Binding Profiles}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button
-                                                    Padding="6"
-                                                    HorizontalContentAlignment="Left"
-                                                    Background="Transparent"
-                                                    BorderThickness="0"
-                                                    Click="ProfileItem_Click">
-                                                    <TextBlock Foreground="{StaticResource PrimaryTextBrush}" Text="{Binding Name}" />
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </Border>
-                        </Popup>
-
-                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                            <!--  Window position selector  -->
-                            <!--  Position selector overlay toggled with Ctrl+L  -->
-                            <!--  Miniature 3x3 selector appears centered when toggled  -->
-                            <TextBox
-                                x:Name="NewProfileInput"
-                                Width="120"
-                                Margin="0,0,6,0"
-                                ToolTip="New profile" />
-                            <Button
-                                Width="40"
-                                Margin="1,0"
-                                Click="CreateNewProfile_Click"
-                                Content="Add" />
-                            <!--  Hotkeys button removed (settings accessible via Escape hotkey)  -->
-                            <Button
-                                Width="50"
-                                Margin="1,0"
-                                Click="DeleteProfile_Click"
-                                Content="Delete" />
-                        </StackPanel>
-                    </DockPanel>
-
-                    <TreeView
-                        x:Name="GoalsTreeView"
-                        PreviewMouseLeftButtonDown="GoalsTreeView_PreviewMouseLeftButtonDown"
-                        MaxHeight="300"
-                        Background="Transparent"
-                        ItemsSource="{Binding CurrentProfile.Categories}"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Hidden">
-                        <TreeView.Resources>
-                            <!--  Style for category header so it shows expand/collapse affordance and binds IsExpanded  -->
-                            <Style TargetType="TreeViewItem">
-                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                            </Style>
-                        </TreeView.Resources>
-
-                        <TreeView.ItemTemplate>
-                            <HierarchicalDataTemplate ItemsSource="{Binding Goals}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock
-                                        FontWeight="Bold"
-                                        Foreground="{StaticResource PrimaryTextBrush}"
-                                        Text="{Binding Name}"
-                                        MouseLeftButtonDown="Category_MouseDoubleClick" />
-                                </StackPanel>
-                                <HierarchicalDataTemplate.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <DockPanel
-                                                Width="400"
-                                                Margin="0,2,0,2"
-                                                LastChildFill="True">
-                                                <CheckBox
-                                                    VerticalAlignment="Center"
-                                                    Click="SaveData_Click"
-                                                    IsChecked="{Binding IsCompleted}" />
-                                                <Button
-                                                    Width="60"
-                                                    Click="DeleteGoal_Click"
-                                                    Content="Delete"
-                                                    DockPanel.Dock="Right" />
-                                                <TextBlock
-                                                    Margin="6,0"
-                                                    Opacity="1.0"
-                                                    Style="{StaticResource GoalTextStyle}"
-                                                    Text="{Binding Title}"
-                                                    TextWrapping="Wrap" />
-                                            </DockPanel>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </HierarchicalDataTemplate.ItemTemplate>
-                            </HierarchicalDataTemplate>
-                        </TreeView.ItemTemplate>
-                    </TreeView>
-
-                    <DockPanel x:Name="InputDock" Margin="0,10,0,0">
-                        <Button
-                            Width="90"
-                            Margin="6,0"
-                            Click="AddGoal_Click"
-                            Content="Add Goal"
-                            DockPanel.Dock="Right" />
-                        <!-- Selected category display and clear button -->
-                        <Button
-                            x:Name="ClearSelectedCategoryButton"
-                            Width="28"
-                            Margin="0,0,6,0"
-                            Click="ClearSelectedCategory_Click"
-                            Content="×"
-                            ToolTip="Clear selected category" />
-                        <TextBlock
-                            x:Name="SelectedCategoryDisplay"
-                            VerticalAlignment="Center"
-                            Margin="0,0,6,0"
-                            Foreground="{StaticResource AccentBrush}"
-                            FontWeight="Bold"
-                            Visibility="Collapsed" />
-                        <TextBox x:Name="NewGoalInput" Margin="0,0,6,0" />
-                    </DockPanel>
-                </StackPanel>
-
-                <StackPanel
-                    x:Name="displayDock"
-                    Grid.Row="1"
-                    Visibility="Collapsed">
-                    <DockPanel>
-                        <Button Click="ToggleVisibility_Click" Content="^^^" />
-                    </DockPanel>
-                </StackPanel>
-
-                <!--  Position chooser overlay  -->
-                <Grid
-                    x:Name="PositionOverlay"
-                    IsHitTestVisible="False"
-                    Visibility="Collapsed">
-                    <Border
-                        Width="260"
-                        Padding="12"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Background="#0B1320"
-                        BorderBrush="#243240"
-                        BorderThickness="1"
-                        CornerRadius="8">
-                        <StackPanel>
+                <Grid Grid.Row="0" MouseDown="TitleBar_MouseDown">
+                    <Border Background="{StaticResource WindowBackgroundBrush}" CornerRadius="0,0,12,12">
+                        <Border.Effect>
+                            <DropShadowEffect
+                                BlurRadius="18"
+                                Opacity="0.6"
+                                ShadowDepth="4" />
+                        </Border.Effect>
+                        <Grid Margin="10,0">
                             <TextBlock
-                                Margin="0,0,0,8"
-                                HorizontalAlignment="Center"
-                                FontWeight="Bold"
-                                Foreground="{StaticResource PrimaryTextBrush}"
-                                Text="Choose window position" />
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                FontSize="15"
+                                Foreground="{StaticResource AccentGradient}"
+                                Text="GoalLogger" />
 
-                                <!--  9 mini buttons styled with modern look  -->
+                            <StackPanel
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal">
                                 <Button
-                                    Grid.Row="0"
-                                    Grid.Column="0"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="0">
-                                    Top Left
-                                </Button>
-                                <Button
-                                    Grid.Row="0"
-                                    Grid.Column="1"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="1">
-                                    Top Middle
-                                </Button>
-                                <Button
-                                    Grid.Row="0"
-                                    Grid.Column="2"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="2">
-                                    Top Right
+                                    Width="30"
+                                    Click="SaveData_Click"
+                                    ToolTip="Save">
+                                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Segoe MDL2 Assets"
+                                            FontSize="16"
+                                            Text="&#xE105;" />
+                                    </StackPanel>
                                 </Button>
 
                                 <Button
-                                    Grid.Row="1"
-                                    Grid.Column="0"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="3">
-                                    Middle Left
-                                </Button>
-                                <Button
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="4">
-                                    Center
-                                </Button>
-                                <Button
-                                    Grid.Row="1"
-                                    Grid.Column="2"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="5">
-                                    Middle Right
+                                    x:Name="OverlayToggleButton"
+                                    Width="30"
+                                    Margin="8,0,0,0"
+                                    Click="ToggleOverlayPin_Click"
+                                    ToolTip="Toggle overlay pin (Ctrl+H to show/hide)">
+                                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Segoe MDL2 Assets"
+                                            FontSize="16"
+                                            Text="&#xE718;" />
+                                    </StackPanel>
                                 </Button>
 
                                 <Button
-                                    Grid.Row="2"
-                                    Grid.Column="0"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="6">
-                                    Bottom Left
+                                    Width="70"
+                                    Margin="8,0,0,0"
+                                    Click="CloseWindow_Click">
+                                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Close" />
+                                    </StackPanel>
                                 </Button>
-                                <Button
-                                    Grid.Row="2"
-                                    Grid.Column="1"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="7">
-                                    Bottom Middle
-                                </Button>
-                                <Button
-                                    Grid.Row="2"
-                                    Grid.Column="2"
-                                    Width="64"
-                                    Height="40"
-                                    Margin="4"
-                                    Click="PositionButton_Click"
-                                    Tag="8">
-                                    Bottom Right
-                                </Button>
-                            </Grid>
-                        </StackPanel>
+                            </StackPanel>
+                        </Grid>
                     </Border>
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition Height="auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border
+                            Grid.Row="0"
+                            Margin="10,10,10,0"
+                            Background="{StaticResource WindowBackgroundBrush}"
+                            CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="18"
+                                    Opacity="0.6"
+                                    ShadowDepth="4" />
+                            </Border.Effect>
+                            <Grid Margin="20,10">
+                                <StackPanel>
+                                    <!--  Active Profile  -->
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="20"
+                                        FontStyle="Italic"
+                                        FontWeight="Bold"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Text="Active Profile:" />
+                                    <Border
+                                        HorizontalAlignment="Stretch"
+                                        BorderBrush="{StaticResource AccentGradient}"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                        <Border.Effect>
+                                            <DropShadowEffect
+                                                BlurRadius="3"
+                                                Opacity="0.5"
+                                                ShadowDepth="3"
+                                                Color="White" />
+                                        </Border.Effect>
+                                        <TextBlock
+                                            Padding="20"
+                                            HorizontalAlignment="Center"
+                                            FontSize="14"
+                                            Foreground="{StaticResource AccentBrush}"
+                                            Text="{Binding CurrentProfile.Name}" />
+                                    </Border>
+
+                                    <!--  All Profiles  -->
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="20"
+                                        FontStyle="Italic"
+                                        FontWeight="Bold"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Text="Profiles:" />
+                                    <Border
+                                        Margin="0,0,10,0"
+                                        HorizontalAlignment="Stretch"
+                                        BorderBrush="{StaticResource AccentGradient}"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                        <Border.Effect>
+                                            <DropShadowEffect
+                                                BlurRadius="3"
+                                                Opacity="0.5"
+                                                ShadowDepth="3"
+                                                Color="White" />
+                                        </Border.Effect>
+                                        <ListBox
+                                            x:Name="ProfilesList"
+                                            MaxHeight="190"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Foreground="{StaticResource PrimaryTextBrush}"
+                                            ItemsSource="{Binding Profiles}"
+                                            PreviewMouseWheel="ProfilesList_PreviewMouseWheel"
+                                            ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                            SelectedItem="{Binding CurrentProfile, Mode=TwoWay}">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="Padding" Value="8" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Left" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border
+                                                                    x:Name="Bd"
+                                                                    Padding="{TemplateBinding Padding}"
+                                                                    Background="{TemplateBinding Background}"
+                                                                    CornerRadius="6">
+                                                                    <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradient}" />
+                                                                        <Setter Property="Foreground" Value="White" />
+                                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradient}" />
+                                                                        <Setter Property="Foreground" Value="White" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="border"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="12"
+                            Background="{StaticResource WindowBackgroundBrush}"
+                            CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="18"
+                                    Opacity="0.6"
+                                    ShadowDepth="4" />
+                            </Border.Effect>
+                            <Grid>
+                                <StackPanel Margin="10">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        FontSize="14"
+                                        FontWeight="Bold"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Text="Create Profile" />
+                                    <TextBox
+                                        x:Name="NewProfileInput"
+                                        Height="30"
+                                        Margin="0,6,0,6"
+                                        ToolTip="New profile" />
+                                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                        <Button
+                                            Width="40"
+                                            Margin="1,0"
+                                            Click="CreateNewProfile_Click"
+                                            Content="Add" />
+                                        <Button
+                                            Width="50"
+                                            Margin="1,0"
+                                            Click="DeleteProfile_Click"
+                                            Content="Delete" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition Height="auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Border
+                                Grid.Column="1"
+                                Margin="0,10,10,10"
+                                Background="{StaticResource WindowBackgroundBrush}"
+                                CornerRadius="12">
+                                <Border.Effect>
+                                    <DropShadowEffect
+                                        BlurRadius="18"
+                                        Opacity="0.6"
+                                        ShadowDepth="4" />
+                                </Border.Effect>
+
+                                <Grid Margin="14">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid x:Name="contentDock" Grid.Row="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition x:Name="TreeRow" Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <DockPanel
+                                            x:Name="ProfileDock"
+                                            Grid.Row="0"
+                                            Margin="0,0,0,12">
+                                            <!--  Merged profile selector: ToggleButton shows current profile and opens a Popup with profile list  -->
+
+
+                                            <Popup
+                                                x:Name="ProfilePopup"
+                                                AllowsTransparency="True"
+                                                IsOpen="{Binding IsChecked, ElementName=ProfileToggle, Mode=TwoWay}"
+                                                Placement="Bottom"
+                                                PlacementTarget="{Binding ElementName=ProfileToggle}"
+                                                StaysOpen="False">
+                                                <Border
+                                                    Width="165"
+                                                    Padding="6"
+                                                    Background="{StaticResource WindowBackgroundBrush}"
+                                                    BorderBrush="#243240"
+                                                    BorderThickness="1"
+                                                    CornerRadius="6">
+                                                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Hidden">
+                                                        <ItemsControl ItemsSource="{Binding Profiles}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Button
+                                                                        Padding="6"
+                                                                        HorizontalContentAlignment="Left"
+                                                                        Background="Transparent"
+                                                                        BorderThickness="0"
+                                                                        Click="ProfileItem_Click">
+                                                                        <TextBlock Foreground="{StaticResource PrimaryTextBrush}" Text="{Binding Name}" />
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </ScrollViewer>
+                                                </Border>
+                                            </Popup>
+                                        </DockPanel>
+
+                                        <Border
+                                            Grid.Row="1"
+                                            Margin="0,0,0,6"
+                                            Padding="8"
+                                            Background="{StaticResource WindowBackgroundBrush}"
+                                            BorderBrush="{StaticResource AccentGradient}"
+                                            BorderThickness="1"
+                                            CornerRadius="0,10,0,10">
+                                            <Border.Effect>
+                                                <DropShadowEffect
+                                                    BlurRadius="3"
+                                                    Opacity="0.5"
+                                                    ShadowDepth="3"
+                                                    Color="White" />
+                                            </Border.Effect>
+                                            <TreeView
+                                                x:Name="GoalsTreeView"
+                                                VerticalAlignment="Stretch"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                ItemsSource="{Binding CurrentProfile.Categories}"
+                                                PreviewMouseDoubleClick="GoalsTreeView_PreviewMouseDoubleClick"
+                                                PreviewMouseLeftButtonDown="GoalsTreeView_PreviewMouseLeftButtonDown"
+                                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                ScrollViewer.VerticalScrollBarVisibility="Hidden">
+
+                                                <TreeView.ItemContainerStyle>
+                                                    <Style TargetType="TreeViewItem">
+                                                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                                        <Setter Property="FontWeight" Value="Normal" />
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="TreeViewItem">
+                                                                    <StackPanel>
+                                                                        <!--  Header row: show header content and an inline expander next to the text  -->
+                                                                        <Border
+                                                                            x:Name="Bd"
+                                                                            Padding="6"
+                                                                            Background="Transparent"
+                                                                            CornerRadius="6">
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="24" />
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <ToggleButton
+                                                                                    x:Name="Expander"
+                                                                                    Grid.Column="0"
+                                                                                    Width="18"
+                                                                                    Height="18"
+                                                                                    Margin="0,0,6,0"
+                                                                                    HorizontalAlignment="Center"
+                                                                                    VerticalAlignment="Center"
+                                                                                    Background="Transparent"
+                                                                                    BorderThickness="0"
+                                                                                    Focusable="False"
+                                                                                    IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                                                    IsTabStop="False"
+                                                                                    PreviewMouseLeftButtonDown="Expander_PreviewMouseLeftButtonDown"
+                                                                                    Visibility="Collapsed">
+                                                                                    <ToggleButton.Template>
+                                                                                        <ControlTemplate TargetType="ToggleButton">
+                                                                                            <ContentPresenter />
+                                                                                        </ControlTemplate>
+                                                                                    </ToggleButton.Template>
+                                                                                    <Path
+                                                                                        Data="M 0 0 L 8 4 L 0 8 Z"
+                                                                                        Fill="{StaticResource SecondaryTextBrush}"
+                                                                                        RenderTransformOrigin="0.5,0.5"
+                                                                                        Stretch="Uniform">
+                                                                                        <Path.RenderTransform>
+                                                                                            <RotateTransform x:Name="ArrowRotate" Angle="0" />
+                                                                                        </Path.RenderTransform>
+                                                                                    </Path>
+                                                                                </ToggleButton>
+                                                                                <ContentPresenter
+                                                                                    x:Name="CP"
+                                                                                    Grid.Column="1"
+                                                                                    HorizontalAlignment="Left"
+                                                                                    VerticalAlignment="Center"
+                                                                                    ContentSource="Header" />
+                                                                            </Grid>
+                                                                        </Border>
+
+                                                                        <!--  Animated items host below header  -->
+                                                                        <Border
+                                                                            x:Name="ItemsHostBorder"
+                                                                            Margin="8,6,0,0"
+                                                                            ClipToBounds="True"
+                                                                            Opacity="0">
+                                                                            <Border.LayoutTransform>
+                                                                                <ScaleTransform ScaleY="0" />
+                                                                            </Border.LayoutTransform>
+                                                                            <ItemsPresenter />
+                                                                        </Border>
+                                                                    </StackPanel>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="HasItems" Value="True">
+                                                                            <Setter TargetName="Expander" Property="Visibility" Value="Visible" />
+                                                                        </Trigger>
+                                                                        <!--  Remove default focus/pressed highlight on expander click by not changing Bd background  -->
+                                                                        <Trigger Property="IsSelected" Value="True">
+                                                                            <Setter Property="Foreground" Value="White" />
+                                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsSelected" Value="False">
+                                                                            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                                                                            <Setter Property="FontWeight" Value="Normal" />
+                                                                        </Trigger>
+                                                                        <Trigger SourceName="Expander" Property="IsChecked" Value="True">
+                                                                            <Trigger.EnterActions>
+                                                                                <BeginStoryboard>
+                                                                                    <Storyboard>
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ItemsHostBorder"
+                                                                                            Storyboard.TargetProperty="(Border.LayoutTransform).(ScaleTransform.ScaleY)"
+                                                                                            From="0"
+                                                                                            To="1"
+                                                                                            Duration="0:0:0.22">
+                                                                                            <DoubleAnimation.EasingFunction>
+                                                                                                <CubicEase EasingMode="EaseOut" />
+                                                                                            </DoubleAnimation.EasingFunction>
+                                                                                        </DoubleAnimation>
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ItemsHostBorder"
+                                                                                            Storyboard.TargetProperty="Opacity"
+                                                                                            From="0"
+                                                                                            To="1"
+                                                                                            Duration="0:0:0.18" />
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ArrowRotate"
+                                                                                            Storyboard.TargetProperty="Angle"
+                                                                                            From="0"
+                                                                                            To="90"
+                                                                                            Duration="0:0:0.18" />
+                                                                                    </Storyboard>
+                                                                                </BeginStoryboard>
+                                                                            </Trigger.EnterActions>
+                                                                            <Trigger.ExitActions>
+                                                                                <BeginStoryboard>
+                                                                                    <Storyboard>
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ItemsHostBorder"
+                                                                                            Storyboard.TargetProperty="(Border.LayoutTransform).(ScaleTransform.ScaleY)"
+                                                                                            From="1"
+                                                                                            To="0"
+                                                                                            Duration="0:0:0.18">
+                                                                                            <DoubleAnimation.EasingFunction>
+                                                                                                <CubicEase EasingMode="EaseOut" />
+                                                                                            </DoubleAnimation.EasingFunction>
+                                                                                        </DoubleAnimation>
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ItemsHostBorder"
+                                                                                            Storyboard.TargetProperty="Opacity"
+                                                                                            From="1"
+                                                                                            To="0"
+                                                                                            Duration="0:0:0.16" />
+                                                                                        <DoubleAnimation
+                                                                                            Storyboard.TargetName="ArrowRotate"
+                                                                                            Storyboard.TargetProperty="Angle"
+                                                                                            From="90"
+                                                                                            To="0"
+                                                                                            Duration="0:0:0.16" />
+                                                                                    </Storyboard>
+                                                                                </BeginStoryboard>
+                                                                            </Trigger.ExitActions>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Style>
+                                                </TreeView.ItemContainerStyle>
+
+                                                <TreeView.ItemTemplate>
+                                                    <HierarchicalDataTemplate ItemsSource="{Binding Goals}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                        <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                                                                        <Setter Property="FontWeight" Value="Normal" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelectedForAdd}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <HierarchicalDataTemplate.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid Margin="0,2,0,2">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="180" />
+                                                                        <ColumnDefinition Width="auto" />
+                                                                    </Grid.ColumnDefinitions>
+
+                                                                    <CheckBox
+                                                                        Grid.Column="0"
+                                                                        VerticalAlignment="Center"
+                                                                        Checked="Goal_Checked"
+                                                                        IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                                                        Unchecked="Goal_Unchecked" />
+
+                                                                    <TextBlock
+                                                                        Grid.Column="1"
+                                                                        Margin="6,0"
+                                                                        VerticalAlignment="Center"
+                                                                        Opacity="1.0"
+                                                                        Style="{StaticResource GoalTextStyle}"
+                                                                        Text="{Binding Title}"
+                                                                        TextTrimming="CharacterEllipsis"
+                                                                        TextWrapping="NoWrap" />
+
+                                                                    <TextBlock
+                                                                        Grid.Column="2"
+                                                                        Margin="6,0"
+                                                                        VerticalAlignment="Center"
+                                                                        Foreground="{StaticResource SecondaryTextBrush}"
+                                                                        Text="{Binding TimeRemainingDisplay}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </HierarchicalDataTemplate.ItemTemplate>
+                                                    </HierarchicalDataTemplate>
+                                                </TreeView.ItemTemplate>
+                                            </TreeView>
+                                        </Border>
+
+                                        <DockPanel x:Name="InputDock" Margin="0,10,0,0" />
+                                    </Grid>
+
+                                    <StackPanel
+                                        x:Name="displayDock"
+                                        Grid.Row="1"
+                                        Visibility="Collapsed">
+                                        <DockPanel>
+                                            <!--  Visibility toggle removed  -->
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <Border
+                                    Margin="0,0,5,10"
+                                    Background="{StaticResource WindowBackgroundBrush}"
+                                    CornerRadius="12">
+                                    <Border.Effect>
+                                        <DropShadowEffect
+                                            BlurRadius="18"
+                                            Opacity="0.6"
+                                            ShadowDepth="4" />
+                                    </Border.Effect>
+                                    <Grid>
+                                        <StackPanel Margin="10">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="14"
+                                                FontWeight="Bold"
+                                                Foreground="{StaticResource AccentBrush}"
+                                                Text="Create Categories" />
+                                            <TextBox
+                                                x:Name="NewCategoryInput"
+                                                Height="30"
+                                                Margin="0,6,0,6" />
+                                            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                                <Button
+                                                    Width="40"
+                                                    Margin="1,0"
+                                                    Click="AddCategory_Click"
+                                                    Content="Add" />
+                                                <Button
+                                                    Width="50"
+                                                    Margin="1,0"
+                                                    Click="DeleteCategory_Click"
+                                                    Content="Delete" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <Grid Grid.Column="1">
+                                <Border
+                                    Margin="5,0,10,10"
+                                    Background="{StaticResource WindowBackgroundBrush}"
+                                    CornerRadius="12">
+                                    <Border.Effect>
+                                        <DropShadowEffect
+                                            BlurRadius="18"
+                                            Opacity="0.6"
+                                            ShadowDepth="4" />
+                                    </Border.Effect>
+                                    <Grid>
+                                        <StackPanel Margin="10">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="14"
+                                                FontWeight="Bold"
+                                                Foreground="{StaticResource AccentBrush}"
+                                                Text="Create Goals" />
+                                            <TextBox
+                                                x:Name="NewGoalInput"
+                                                Height="30"
+                                                Margin="0,6,0,6" />
+                                            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                                <Button
+                                                    Width="40"
+                                                    Margin="1,0"
+                                                    Click="AddGoal_Click"
+                                                    Content="Add" />
+                                                <Button
+                                                    Width="50"
+                                                    Margin="1,0"
+                                                    Click="DeleteGoal_Click"
+                                                    Content="Delete" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>

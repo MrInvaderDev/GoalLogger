@@ -11,6 +11,10 @@ namespace GoalLogger
     public class AppSettings
     {
         public int WindowPosition { get; set; } = 6;
+        // Overlay position and prompt preference
+        // 0 = TopLeft, 1 = TopRight, 2 = BottomLeft, 3 = BottomRight
+        public int OverlayPosition { get; set; } = 1;
+        public bool OverlayDontAsk { get; set; } = false;
 
         // Global toggle (hide/show) hotkey
         public uint ToggleModifier { get; set; } = 0x0002; // Ctrl

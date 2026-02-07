@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows;
+using SF = System.Windows.Forms;
 
 namespace GoalLogger
 {
@@ -13,7 +14,7 @@ namespace GoalLogger
     {
         private readonly Window _window;
 
-        public HotKeys(object sender, KeyEventArgs e, Window windowToGet)
+        public HotKeys(object sender, System.Windows.Input.KeyEventArgs e, Window windowToGet)
         {
             if (e.Key == Key.Enter)
             {

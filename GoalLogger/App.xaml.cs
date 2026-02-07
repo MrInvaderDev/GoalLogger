@@ -1,13 +1,14 @@
 ﻿using System.Configuration;
 using System.Data;
 using System.Windows;
+using SF = System.Windows.Forms;
 
 namespace GoalLogger
 {
     /// <summary>
     /// Interaction logic for App.xaml
     /// </summary>
-    public partial class App : Application
+    public partial class App : System.Windows.Application
     {
         private static Mutex _mutex = null;
 
@@ -21,8 +22,8 @@ namespace GoalLogger
             if (!createdNew)
             {
                 // Another instance is already running
-                MessageBox.Show("Application is already running.");
-                Application.Current.Shutdown();
+                System.Windows.MessageBox.Show("Application is already running.");
+                System.Windows.Application.Current.Shutdown();
                 return;
             }
 

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
+using SF = System.Windows.Forms;
 
 namespace GoalLogger
 {
@@ -16,27 +17,14 @@ namespace GoalLogger
             if (owner is MainWindow mw)
             {
                 var s = mw.GetAppSettings();
-                // populate individual buttons
+                // populate individual buttons (hotkeys feature removed; show current settings only)
                 ToggleHotkeyButton.Content = FormatHotkey(s.ToggleModifier, s.ToggleKey);
-                ToggleHotkeyButton.Tag = new System.Tuple<uint,int>(s.ToggleModifier, s.ToggleKey);
-
                 PositionHotkeyButton.Content = FormatHotkey(s.PositionModifier, s.PositionKey);
-                PositionHotkeyButton.Tag = new System.Tuple<uint,int>(s.PositionModifier, s.PositionKey);
-
                 ShowSettingsButton.Content = FormatHotkey(s.ShowSettingsModifier, s.ShowSettingsKey);
-                ShowSettingsButton.Tag = new System.Tuple<uint,int>(s.ShowSettingsModifier, s.ShowSettingsKey);
-
                 OpacityUpButton.Content = FormatHotkey(s.OpacityUpModifier, s.OpacityUpKey);
-                OpacityUpButton.Tag = new System.Tuple<uint,int>(s.OpacityUpModifier, s.OpacityUpKey);
-
                 OpacityDownButton.Content = FormatHotkey(s.OpacityDownModifier, s.OpacityDownKey);
-                OpacityDownButton.Tag = new System.Tuple<uint,int>(s.OpacityDownModifier, s.OpacityDownKey);
-
                 CloseHotkeyButton.Content = FormatHotkey(s.CloseModifier, s.CloseKey);
-                CloseHotkeyButton.Tag = new System.Tuple<uint,int>(s.CloseModifier, s.CloseKey);
-                // while settings window is open, disable global hotkeys so they don't trigger
-                mw.UnregisterAllHotkeys();
-                this.Closed += (s2, e2) => mw.RegisterAllHotkeysFromSettings();
+                // hotkey registration has been removed from the application; no runtime changes performed
             }
             else
             {
@@ -80,20 +68,7 @@ namespace GoalLogger
         }
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
-            var mw = this.Owner as MainWindow;
-            if (mw == null) return;
-
-            // Collect updated hotkeys from buttons' Tag values
-            if (ToggleHotkeyButton.Tag is System.Tuple<uint,int> t0) mw.SetAppSettingsToggle(t0.Item1, t0.Item2);
-            if (PositionHotkeyButton.Tag is System.Tuple<uint,int> t1) mw.SetAppSettingsPosition(t1.Item1, t1.Item2);
-            if (ShowSettingsButton.Tag is System.Tuple<uint,int> t2) mw.SetAppSettingsShowSettings(t2.Item1, t2.Item2);
-            if (OpacityUpButton.Tag is System.Tuple<uint,int> t3) mw.SetAppSettingsOpacityUp(t3.Item1, t3.Item2);
-            if (OpacityDownButton.Tag is System.Tuple<uint,int> t4) mw.SetAppSettingsOpacityDown(t4.Item1, t4.Item2);
-            if (CloseHotkeyButton.Tag is System.Tuple<uint,int> t5) mw.SetAppSettingsClose(t5.Item1, t5.Item2);
-
-            // persist and re-register hotkeys
-            mw.ApplyAndSaveHotkeys();
-
+            // Hotkeys have been removed from the application. Closing without applying changes.
             this.DialogResult = true;
             this.Close();
         }
@@ -105,27 +80,15 @@ namespace GoalLogger
         }
 
         private bool _isRecording = false;
-        private Button _activeRecordButton = null;
+        private System.Windows.Controls.Button _activeRecordButton = null;
 
         private void HotkeyRecordButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!_isRecording)
-            {
-                _isRecording = true;
-                _activeRecordButton = sender as Button;
-                if (_activeRecordButton != null)
-                {
-                    _activeRecordButton.Content = "Press any key...";
-                }
-                this.PreviewKeyDown += HotkeySettingsWindow_PreviewKeyDown;
-            }
-            else
-            {
-                StopRecording();
-            }
+            // Hotkey recording disabled because global hotkeys were removed.
+            System.Windows.MessageBox.Show("Hotkey configuration has been disabled in this build.", "Hotkeys Disabled", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
-        private void HotkeySettingsWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void HotkeySettingsWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (!_isRecording) return;
 
